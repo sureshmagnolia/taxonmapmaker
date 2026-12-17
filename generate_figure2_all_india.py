@@ -15,7 +15,7 @@ from scipy.ndimage import gaussian_filter, sobel
 
 matplotlib.rcParams.update({
     'font.family': 'sans-serif',
-    'font.sans-serif': ['Arial', 'DejaVu Sans', 'Liberation Sans'],
+    'font.sans-serif': ['Arial', 'Liberation Sans', 'DejaVu Sans'],
     'font.size': 10,
     'axes.labelsize': 10,
     'xtick.labelsize': 8.5,
