@@ -24,13 +24,21 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Run Tests
+        run: node --test
+
+      - name: Collect Website Files
+        run: |
+          mkdir _site
+          cp -r index.html assets .nojekyll LICENSE _site/
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
 
       - name: Deploy to GitHub Pages
         id: deployment

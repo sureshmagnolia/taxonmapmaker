@@ -18,92 +18,64 @@ For studies within the Indian subcontinent, maps **must strictly comply with off
 
 ---
 
-## 🚀 Key Features
+## 🚀 Key Features (Web App)
 
-* **Multi-Taxa Support (1 to Many Plants):**
-  * Manage multiple species or populations simultaneously.
-  * Assign distinct colors and scientific marker symbols per taxon:
-    * ★ Star | ▲ Triangle | ● Circle | ■ Square | ◆ Diamond | ✚ Cross
-  * Record specimen typification status: **Holotype**, **Isotype**, **Paratype**, **Lectotype**, **Syntype**, **Topotype**, or **Voucher**.
-* **Flexible Coordinate Input:**
-  * **Decimal Degrees:** `11.4100°N, 76.7000°E` or `11.4100, 76.7000`
-  * **Degrees Minutes Seconds (DMS):** `11°46'31.1"N 78°12'33.5"E`
-  * Instant automatic conversion between DMS and Decimal Degrees.
-* **Interactive Waypoint Pin Dropper:**
-  * Click directly on the interactive map to place a collection waypoint.
-  * Drag and reposition markers with live coordinate and elevation updates.
-* **5 Cartographic Elevation Themes:**
-  1. **Phytotaxa Standard:** Verdant coastal green ($0\text{--}100\text{ m}$) $\rightarrow$ ochre midlands $\rightarrow$ amber/sienna $\rightarrow$ montane burnt umber ($1500\text{--}2695\text{ m}$).
-  2. **Nordic Monochromatic:** Calibrated grayscale for black-and-white print editions.
-  3. **Swiss Alpine Shaded Relief:** Sunlit northwestern aspects with cool shadow accents.
-  4. **Coromandel & Deccan Warm:** Earthy buff, terracotta, and olive hues.
-  5. **Clean Minimalist:** Vector topography with soft contours.
-* **Granular Layer Controls:**
-  * Toggle **Water bodies & Rivers** on/off.
-  * Toggle **Official Survey of India national boundary** (252,604-vertex precision).
-  * Toggle **State / UT boundaries** (36 Indian States and UTs).
-  * Toggle **Smooth Sri Lanka coastline** (10m high-resolution vector).
-  * Toggle **Western Ghats mountain landmarks** (Nilgiris, Anamalais, Salem Gap).
-  * Toggle **District boundaries** and highlight collection districts (e.g. Nilgiris, Salem).
-* **Survey of India (SOI) National Inset Map:**
-  * Toggle **On / Off**.
-  * Customizable position: **Top-Right**, **Top-Left**, **Bottom-Right**, or **Bottom-Left**.
-  * Dynamic red bounding box automatically tracking your collection extent.
-* **Camera-Ready Publication Export:**
-  * **300 DPI PNG** for manuscript figures.
-  * **Vector SVG** with editable text paths for Adobe Illustrator / Inkscape.
-  * **Vector PDF** with embedded TrueType fonts.
-  * **Auto-Generated Figure Caption** formatted according to *Phytotaxa / Rheedea* style.
-  * **Specimen Data Export (CSV / JSON)**.
+* **Taxa and localities:** any number of taxa, each with its own colour and symbol (star, triangle, circle, square, diamond, cross), and type status for every locality.
+* **Coordinates:** decimal degrees, decimal minutes or DMS, such as `11.4100`, `11°46'31.1"N` or a pasted `11.41, 76.70`. Entries that cannot be read are reported and never guessed. You can also pick or drag points on the map.
+* **Elevation:** leave it blank and it is filled from terrain data. The state or UT of each point is shown, so swapped coordinates are easy to spot.
+* **Elevation relief:** four colour styles (Phytotaxa, Nordic grayscale, Swiss, Coromandel) drawn from real elevation data, with a matching elevation bar. There is also a plain outline style.
+* **Files:** open CSV files (including Darwin Core headings), download CSV, and save or reopen a whole project. Work is also kept in your browser between visits.
+* **Figures:** live preview at true printed size (174 mm or 84 mm wide), with scale bar, north arrow, inset of India, coordinate grid and labels that avoid each other.
+  * **PNG** at 300 or 600 DPI, with the resolution recorded in the file
+  * **SVG** with editable text and lines (the relief is an embedded image)
+  * **Figure caption** with species names in italics when pasted into Word
+
+The desktop app also exports **PDF**.
 
 ---
 
 ## 💻 Local Desktop Setup (Python / Streamlit)
 
-If you prefer running the Python studio locally with offline SRTM/GMTED DEM rendering:
+Python 3.10 or later is needed:
 
-### 1. Requirements
-Ensure Python 3.10+ is installed:
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. Launching the Studio
-On Windows, double-click:
-```text
-run_taxonmap.bat
-```
-Or run from your terminal:
-```bash
 streamlit run app.py
 ```
-The studio will automatically open in your default browser at `http://localhost:8501`.
+
+On Windows you can double-click `run_taxonmap.bat` instead. The studio opens at `http://localhost:8501`.
+
+The first start downloads elevation data (about 80 small tiles) into `data/`. After that the figure maker works offline. To download it ahead of time, run `python terrain.py`.
+
+To try the web app on your own computer, run `python -m http.server` in this folder and open `http://localhost:8000`. Opening `index.html` directly will not load the map layers.
+
+### Tests
+
+```bash
+node --test
+python -m unittest discover tests
+```
 
 ---
 
 ## 📁 Repository Structure
 
 ```text
-D:\TaxonMapmaker\
-├── index.html                   # Static web app for GitHub Pages
-├── app.py                       # Python Streamlit studio application
-├── run_taxonmap.bat             # One-click Windows desktop launcher
-├── requirements.txt             # Python dependencies
-├── .nojekyll                    # GitHub Pages asset serving flag
-├── .github/
-│   └── workflows/
-│       └── deploy.yml           # Automated GitHub Pages CI/CD workflow
+├── index.html                # Web app page
 ├── assets/
-│   └── geojson/                 # High-resolution web vector layers
-│       ├── india_soi_boundary.geojson
-│       ├── india_states.geojson
-│       ├── sri_lanka.geojson
-│       └── rivers_india.geojson
-├── data/                        # GIS & DEM processing datasets
-│   ├── india-composite.geojson  # 252k-vertex Survey of India boundary
-│   ├── india_states_clean.geojson
-│   └── india_states_soi.geojson
-└── figures/                     # Publication figures & outputs (PNG, SVG, PDF)
+│   ├── css/app.css
+│   ├── js/core.js            # Coordinates, CSV, geometry (no browser needed, unit tested)
+│   ├── js/relief.js          # Elevation tiles, colouring and hill shading
+│   ├── js/figure.js          # Publication figure (PNG and SVG share one drawing)
+│   ├── js/app.js             # User interface
+│   └── geojson/              # Boundaries, rivers, Sri Lanka, neighbouring land
+├── app.py                    # Desktop app (Streamlit)
+├── terrain.py, coords.py     # Elevation data and coordinate parsing for the Python tools
+├── generate_*.py             # Scripts behind figures/
+├── prepare_web_layers.py     # Builds sri_lanka.geojson and region_land.geojson
+├── tests/
+├── data/                     # Source GIS layers
+└── figures/                  # Finished figures
 ```
 
 ---
@@ -114,7 +86,14 @@ All national boundaries and administrative delineations strictly adhere to the o
 
 ---
 
+## 🗂️ Data Sources
+
+* Elevation: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (SRTM, GMTED2010, ETOPO1)
+* Rivers, Sri Lanka and neighbouring land: [Natural Earth](https://www.naturalearthdata.com/) (public domain)
+* Optional online base maps: Esri; © OpenStreetMap contributors. These draw their own international borders, so use them for finding places, not for publication.
+
+---
+
 ## ⚖️ License
 
-Distributed under the **MIT License**. Free for academic, scientific, and taxonomic research publications.
-
+The code is distributed under the [MIT License](LICENSE). Map data remains under the terms of its own sources.

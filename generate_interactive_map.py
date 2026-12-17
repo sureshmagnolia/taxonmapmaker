@@ -1,10 +1,10 @@
+from pathlib import Path
 import os
 import json
 import folium
 from folium import plugins
 
-out_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\figures"
-art_dir = r"C:\Users\sures\.gemini\antigravity\brain\5da3f0cc-02b5-4025-92d0-34a0d8ef8ca6"
+out_dir = str(Path(__file__).resolve().parent / "figures")
 
 loc1_lat, loc1_lon = 10.7870, 79.1378
 loc2_lat, loc2_lon = 11.067917, 76.560250
@@ -26,7 +26,7 @@ folium.TileLayer('Esri.WorldImagery', name='Esri Satellite Imagery').add_to(m)
 folium.TileLayer('OpenStreetMap', name='OpenStreetMap Standard').add_to(m)
 
 # Load SOI boundaries
-with open(r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\data\india_states_smooth.geojson", "r", encoding="utf-8") as f:
+with open(str(Path(__file__).resolve().parent / "data" / "india_states_smooth.geojson"), "r", encoding="utf-8") as f:
     states_geojson = json.load(f)
 
 folium.GeoJson(
@@ -96,8 +96,6 @@ plugins.Fullscreen(position='topright').add_to(m)
 folium.LayerControl(position='topright', collapsed=False).add_to(m)
 
 html_path1 = os.path.join(out_dir, "taxonomy_map_interactive.html")
-html_path2 = os.path.join(art_dir, "taxonomy_map_interactive.html")
 m.save(html_path1)
-m.save(html_path2)
 print("Saved interactive HTML map successfully!")
 

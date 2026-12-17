@@ -15,18 +15,16 @@ from shapely.geometry import box, Point, Polygon, MultiPolygon
 print("Starting taxonomy map generation...")
 
 # Paths
-data_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\data"
-output_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\figures"
+import terrain
+
+data_dir = str(terrain.DATA_DIR)
+output_dir = str(terrain.FIGURES_DIR)
 os.makedirs(output_dir, exist_ok=True)
 
 # 1. Load DEMs
-dem_south = np.load(os.path.join(data_dir, "dem_south_india.npy"))
-with open(os.path.join(data_dir, "dem_south_india_meta.json"), "r") as f:
-    meta_south = json.load(f)
+dem_south, meta_south = terrain.load_dem("south")
 
-dem_india = np.load(os.path.join(data_dir, "dem_india_all.npy"))
-with open(os.path.join(data_dir, "dem_india_all_meta.json"), "r") as f:
-    meta_india = json.load(f)
+dem_india, meta_india = terrain.load_dem("india")
 
 print(f"Loaded South India DEM {dem_south.shape}, bounds: Lon {meta_south['lon_left']:.2f}..{meta_south['lon_right']:.2f}, Lat {meta_south['lat_bottom']:.2f}..{meta_south['lat_top']:.2f}")
 
@@ -34,7 +32,7 @@ print(f"Loaded South India DEM {dem_south.shape}, bounds: Lon {meta_south['lon_l
 states_gdf = gpd.read_file(os.path.join(data_dir, "india_states_clean.geojson"))
 country_gdf = gpd.read_file(os.path.join(data_dir, "india_country_clean.geojson"))
 districts_gdf = gpd.read_file(os.path.join(data_dir, "india_states_soi.geojson"))
-ne_countries = gpd.read_file(os.path.join(data_dir, "ne_110m_countries.geojson"))
+ne_countries = terrain.outside_india(gpd.read_file(os.path.join(data_dir, "ne_110m_countries.geojson")), country_gdf)
 rivers_gdf = gpd.read_file(os.path.join(data_dir, "ne_10m_rivers.geojson"))
 
 print(f"Loaded vectors: {len(states_gdf)} states, {len(districts_gdf)} districts, {len(rivers_gdf)} rivers.")

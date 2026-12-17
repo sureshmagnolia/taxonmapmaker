@@ -1,7 +1,8 @@
+from pathlib import Path
 import json
 from shapely.geometry import shape, Point
 
-with open(r'C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\data\india_states_soi.geojson', 'r', encoding='utf-8') as f:
+with open(str(Path(__file__).resolve().parent / "data" / "india_states_soi.geojson"), 'r', encoding='utf-8') as f:
     d = json.load(f)
 
 # Point 1: 10.7870°N, 79.1378°E

@@ -26,8 +26,10 @@ matplotlib.rcParams.update({
     'savefig.dpi': 300,
 })
 
-data_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\data"
-out_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\figures"
+import terrain
+
+data_dir = str(terrain.DATA_DIR)
+out_dir = str(terrain.FIGURES_DIR)
 os.makedirs(out_dir, exist_ok=True)
 
 print("Loading data for Figure 2 (All-India Master Map)...")
@@ -35,12 +37,10 @@ india_highres_gdf = gpd.read_file(os.path.join(data_dir, "india-composite.geojso
 states_gdf = gpd.read_file(os.path.join(data_dir, "india_states_smooth.geojson"))
 districts_gdf = gpd.read_file(os.path.join(data_dir, "india_districts_smooth.geojson"))
 land_10m_gdf = gpd.read_file(os.path.join(data_dir, "sri_lanka_smooth.geojson"))
-ne_countries = gpd.read_file(os.path.join(data_dir, "ne_110m_countries.geojson"))
+ne_countries = terrain.outside_india(gpd.read_file(os.path.join(data_dir, "ne_110m_countries.geojson")), india_highres_gdf)
 rivers_gdf = gpd.read_file(os.path.join(data_dir, "rivers_india_smooth.geojson"))
 
-raster_india = np.load(os.path.join(data_dir, "raster_india_all.npy"))
-with open(os.path.join(data_dir, "dem_india_all_meta.json"), "r") as f:
-    meta_india = json.load(f)
+raster_india, meta_india = terrain.load_india_raster()
 
 # Locations
 loc1_lon, loc1_lat = 79.1378, 10.7870
@@ -110,8 +110,7 @@ ax_main.add_patch(rect_study)
 ax_inset = fig.add_axes([0.10, 0.48, 0.38, 0.40])
 ax_inset.set_facecolor('#dbeaf8')
 
-dem_south = np.load(os.path.join(data_dir, "dem_south_india.npy"))
-with open(os.path.join(data_dir, "dem_south_india_meta.json"), "r") as f: meta_south = json.load(f)
+dem_south, meta_south = terrain.load_dem("south")
 
 in_lon1, in_lon2 = 75.2, 80.2
 in_lat1, in_lat2 = 9.8, 12.2
@@ -299,6 +298,11 @@ fig.text(0.08, 0.035,
 fig.text(0.08, 0.020,
          "Localities: [1] 10.7870°N, 79.1378°E (Thanjavur, TN, 59m); [2] 11°04'04.5\"N, 76°33'36.9\"E [11.0679°N, 76.5603°E] (Palakkad, KL, 572m).",
          fontsize=7.5, color='#111111', fontweight='semibold', ha='left')
+
+# GeoPandas adds its own axis titles; the tick labels already carry the units.
+for axes in fig.axes:
+    axes.set_xlabel('')
+    axes.set_ylabel('')
 
 png2 = os.path.join(out_dir, "Figure_2_All_India_Taxonomy_Map.png")
 svg2 = os.path.join(out_dir, "Figure_2_All_India_Taxonomy_Map.svg")

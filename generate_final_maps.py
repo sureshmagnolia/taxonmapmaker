@@ -27,8 +27,10 @@ matplotlib.rcParams.update({
     'savefig.dpi': 300,
 })
 
-data_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\data"
-out_dir = r"C:\Users\sures\.gemini\antigravity\scratch\india_taxonomy_map\figures"
+import terrain
+
+data_dir = str(terrain.DATA_DIR)
+out_dir = str(terrain.FIGURES_DIR)
 os.makedirs(out_dir, exist_ok=True)
 
 print("Loading high-resolution spatial datasets...")
@@ -47,16 +49,12 @@ land_10m_gdf = gpd.read_file(os.path.join(data_dir, "sri_lanka_smooth.geojson"))
 rivers_gdf = gpd.read_file(os.path.join(data_dir, "rivers_india_smooth.geojson"))
 
 # 110m countries for distant neighbors
-ne_countries = gpd.read_file(os.path.join(data_dir, "ne_110m_countries.geojson"))
+ne_countries = terrain.outside_india(gpd.read_file(os.path.join(data_dir, "ne_110m_countries.geojson")), india_highres_gdf)
 
 # 2. Elevation rasters
-dem_south = np.load(os.path.join(data_dir, "dem_south_india.npy"))
-with open(os.path.join(data_dir, "dem_south_india_meta.json"), "r") as f:
-    meta_south = json.load(f)
+dem_south, meta_south = terrain.load_dem("south")
 
-raster_india = np.load(os.path.join(data_dir, "raster_india_all.npy"))
-with open(os.path.join(data_dir, "dem_india_all_meta.json"), "r") as f:
-    meta_india = json.load(f)
+raster_india, meta_india = terrain.load_india_raster()
 
 # Coordinates
 loc1_lon, loc1_lat = 79.1378, 10.7870
@@ -461,6 +459,11 @@ fig.text(0.08, 0.020,
          fontsize=7.5, color='#111111', fontweight='semibold', ha='left')
 
 # Save outputs in multiple formats
+# GeoPandas adds its own axis titles; the tick labels already carry the units.
+for axes in fig.axes:
+    axes.set_xlabel('')
+    axes.set_ylabel('')
+
 png_path = os.path.join(out_dir, "Figure_1_Taxonomy_Map_Composite.png")
 svg_path = os.path.join(out_dir, "Figure_1_Taxonomy_Map_Composite.svg")
 pdf_path = os.path.join(out_dir, "Figure_1_Taxonomy_Map_Composite.pdf")
