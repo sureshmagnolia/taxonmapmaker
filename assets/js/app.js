@@ -19,6 +19,8 @@
     ];
 
     let taxa = [], settings = { ...DEFAULTS };
+    const small = window.matchMedia('(max-width: 820px), (max-height: 500px) and (pointer: coarse)');
+    const openSpecs = new Set();       // localities expanded on a phone
     const layers = {};                 // GeoJSON, filled as files arrive
     let picking = null;                // { taxon, spec } while choosing a point on the map
 
@@ -96,6 +98,8 @@
         satellite: 'Imagery: Esri, Maxar, Earthstar Geographics', osm: 'Base map: © OpenStreetMap contributors'
     };
 
+    map.getPane('markerPane').style.zIndex = 655;      // symbols stay above labels
+    map.createPane('names').style.zIndex = 590;
     map.createPane('land').style.zIndex = 210;
     let base = null, baseKey = '', tileFailed = false;
     function updateBase() {
@@ -156,12 +160,14 @@
     });
     function drawMarkers() {
         markers.clearLayers();
+        updateSummaries();
+        const lons = points().map(s => s.lon), middle = (Math.min(...lons) + Math.max(...lons)) / 2;
         taxa.forEach(t => t.specimens.forEach(s => {
             const m = L.marker([s.lat, s.lon], { icon: icon(t), draggable: true, title: s.label, alt: `${t.name}, ${s.label}` }).addTo(markers);
             const lines = C.labelLines(t, s, settings);
             if (lines.length) {
                 m.bindTooltip(lines.map(l => `<div class="${l.isTaxon ? 'tip-taxon' : 'tip-line'}"${l.isTaxon ? ` style="color:${t.color}"` : ''}>${X(l.text)}</div>`).join(''),
-                    { permanent: true, direction: 'right', offset: [12, 0], className: 'taxon-map-callout-tooltip' });
+                    { permanent: true, direction: small.matches && lons.length > 1 && s.lon <= middle ? 'left' : 'right', offset: [small.matches && lons.length > 1 && s.lon <= middle ? -12 : 12, 0], className: 'taxon-map-callout-tooltip' });
             }
             m.bindPopup(() => `<b style="color:${t.color}"><i>${X(t.name)}</i></b><br>${X(s.label)} (${X(s.status)})<br>${X(C.formatPair(s))}<br>` +
                 `${X(C.formatDMS(s.lat, true))}, ${X(C.formatDMS(s.lon, false))}<br>${C.hasElevation(s.alt) ? `${Math.round(s.alt)} m a.s.l.` : 'Elevation not recorded'}`);
@@ -176,7 +182,7 @@
         const b = map.getBounds(), span = b.getEast() - b.getWest();
         F.RANGES.forEach(([name, la, lo, wide, narrow, rot]) => {
             if (span > wide * 1.6 || span < narrow || !b.contains([la, lo])) return;
-            L.marker([la, lo], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'range-name', iconSize: [0, 0], html: `<span style="transform:translate(-50%,-50%) rotate(${rot}deg)">${name}</span>` }) }).addTo(names);
+            L.marker([la, lo], { pane: 'names', interactive: false, keyboard: false, icon: L.divIcon({ className: 'range-name', iconSize: [0, 0], html: `<span style="transform:translate(-50%,-50%) rotate(${rot}deg)">${name}</span>` }) }).addTo(names);
         });
     }
     function drawLegend() {
@@ -211,8 +217,16 @@
     const points = () => taxa.flatMap(t => t.specimens);
     function fitPoints() {
         const p = points();
-        if (p.length) map.fitBounds(toLatLng(C.boundsOf(p, 0.25, 1)), { padding: [30, 30] });
+        if (p.length) map.fitBounds(toLatLng(C.boundsOf(p, 0.25, 1)), { paddingTopLeft: [30, 30], paddingBottomRight: [30 + shift[0] * 2, 30 + shift[1] * 2] });
     }
+    // On a phone the open sheet covers part of the map. shift moves the map so its centre sits in the uncovered part.
+    let shift = [0, 0];
+    function applyShift() {
+        const was = shift, bar = $('sidebar'), open = small.matches && document.body.dataset.tab !== 'map';
+        shift = !open ? [0, 0] : bar.offsetWidth < window.innerWidth * 0.9 ? [bar.offsetWidth / 2, 0] : [0, bar.offsetHeight / 2];
+        map.panBy([shift[0] - was[0], shift[1] - was[1]], { animate: false });
+    }
+    const visibleCentre = () => { const z = map.getSize(); return map.containerPointToLatLng([z.x / 2 - shift[0], z.y / 2 - shift[1]]); };
 
     // ---------------------------------------------------------------- specimens
     const find = el => {
@@ -233,6 +247,7 @@
             if (!s.altAuto || s.lat !== lat || s.lon !== lon) return;      // moved or typed over meanwhile
             s.alt = Math.max(0, e);
             show();
+            updateSummaries();
             if (settings.includeElevation) drawMarkers();
             drawElevBar();
             updateBase();
@@ -267,6 +282,14 @@
             p.classList.toggle('warn', !state);
         });
     }
+    function updateSummaries() {
+        points().forEach(s => {
+            const el = itemEl(s);
+            if (!el) return;
+            el.querySelector('.spec-summary b').textContent = s.label || 'Unnamed locality';
+            el.querySelector('.spec-summary small').textContent = C.formatPair(s) + (C.hasElevation(s.alt) ? `, ${Math.round(s.alt)} m` : '');
+        });
+    }
     function showError(el, message) {
         const e = el.querySelector('.spec-error');
         e.textContent = message;
@@ -287,7 +310,8 @@
                     <select class="form-control taxon-symbol" aria-label="Marker symbol">${C.SYMBOLS.map(s => `<option value="${s}"${s === t.symbol ? ' selected' : ''}>${glyph[s]}</option>`).join('')}</select>
                 </div>
                 ${t.specimens.map(s => `
-                <div class="specimen-item" data-spec="${s.id}">
+                <div class="specimen-item${openSpecs.has(s.id) ? ' open' : ''}" data-spec="${s.id}">
+                    <button type="button" class="spec-summary" data-act="toggle" aria-expanded="${openSpecs.has(s.id)}"><span><b></b><small></small></span><i class="fa-solid fa-chevron-down"></i></button>
                     <div class="spec-head">
                         <input type="text" class="form-control spec-label" value="${X(s.label)}" placeholder="Locality" aria-label="Locality name">
                         <button type="button" class="btn btn-secondary btn-sm" data-act="pick" aria-label="Choose on map" title="Choose on map"><i class="fa-solid fa-crosshairs"></i></button>
@@ -311,29 +335,69 @@
     function refreshAll() { renderSidebar(); drawMarkers(); drawElevBar(); drawInset(); drawNames(); drawScale(); save(); }
 
     function newSpecimen(n) {
-        const c = map.getCenter();
+        const c = visibleCentre();
         return C.normaliseTaxa([{ specimens: [{ label: `Locality ${n}`, lat: c.lat, lon: c.lng, altAuto: true }] }])[0].specimens[0];
     }
     function startPicking(t, s) {
         picking = { t, s };
         $('pick-banner').classList.add('show');
+        document.body.classList.add('picking');
         map.getContainer().style.cursor = 'crosshair';
-        if (window.matchMedia('(max-width: 820px)').matches) $('map').scrollIntoView({ block: 'start' });
+        if (small.matches) { setTab('map'); map.setView([s.lat, s.lon], Math.max(map.getZoom(), 8), { animate: false }); }
+    }
+    function placePicked(lat, lon) {
+        const { s } = picking;
+        stopPicking();
+        moveSpecimen(s, lat, lon);
+        if (small.matches) editOnPhone(s);
+    }
+    function editOnPhone(s) {
+        openSpecs.clear();
+        openSpecs.add(s.id);
+        renderSidebar();
+        setTab('data');
+        reveal(s);
+    }
+    /** Bring a locality's card into view, and its point into the part of the map above the sheet. */
+    function reveal(s) {
+        const el = itemEl(s);
+        if (el) el.scrollIntoView({ block: 'center' });
+        map.setView([s.lat, s.lon], map.getZoom(), { animate: false });
+        map.panBy(shift, { animate: false });
     }
     function stopPicking() {
         picking = null;
         $('pick-banner').classList.remove('show');
+        document.body.classList.remove('picking');
         map.getContainer().style.cursor = '';
     }
-    map.on('click', e => { if (picking) { const { s } = picking; stopPicking(); moveSpecimen(s, e.latlng.lat, e.latlng.lng); } });
-    $('btn-cancel-pick').onclick = stopPicking;
+    map.on('click', e => { if (picking && !small.matches) placePicked(e.latlng.lat, e.latlng.lng); });
+    $('btn-pick-here').onclick = () => { if (picking) { const c = map.getCenter(); placePicked(c.lat, c.lng); } };
+    $('btn-cancel-pick').onclick = () => { if (!picking) return; const { s } = picking; stopPicking(); if (small.matches) editOnPhone(s); };
+    $('btn-pick-gps').onclick = () => {
+        if (!navigator.geolocation) { toast('This browser cannot give your location.'); return; }
+        toast('Finding your location…');
+        navigator.geolocation.getCurrentPosition(p => {
+            if (!picking) return;
+            const { latitude, longitude, accuracy } = p.coords;
+            placePicked(latitude, longitude);
+            toast(`Placed at your location, accurate to about ${Math.round(accuracy)} m.`);
+        }, e => toast(e.code === 1 ? 'Location is blocked for this site. Allow it in your browser settings, or place the point by hand.' : 'Your location could not be found. Try outdoors, or place the point by hand.'),
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    };
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (picking) stopPicking(); else closeModal(); } });
 
     $('plants-container').addEventListener('click', e => {
         const b = e.target.closest('[data-act]');
         if (!b) return;
         const { t, s } = find(b);
-        if (b.dataset.act === 'add-spec') {
+        if (b.dataset.act === 'toggle') {
+            const open = !openSpecs.has(s.id);
+            if (open) openSpecs.add(s.id); else openSpecs.delete(s.id);
+            b.parentNode.classList.toggle('open', open);
+            b.setAttribute('aria-expanded', open);
+            if (open) reveal(s);
+        } else if (b.dataset.act === 'add-spec') {
             const n = newSpecimen(t.specimens.length + 1);
             t.specimens.push(n);
             refreshAll();
@@ -361,7 +425,7 @@
             if (lat.error || lon.error) { showError(item, `${lat.error || lon.error}. The point has not moved.`); return; }
             if (Math.abs(lat.value) > 85) { showError(item, 'Latitude is outside the mapped area. The point has not moved.'); return; }
             moveSpecimen(s, lat.value, lon.value);
-            if (!map.getBounds().contains([s.lat, s.lon])) map.panTo([s.lat, s.lon]);
+            if (small.matches) reveal(s); else if (!map.getBounds().contains([s.lat, s.lon])) map.panTo([s.lat, s.lon]);
             return;
         }
         drawMarkers();
@@ -484,7 +548,8 @@
     }
     let opener = null;
     function closeModal() { $('export-modal').classList.remove('show'); if (opener) opener.focus(); opener = null; }
-    $('btn-open-export').onclick = e => { opener = e.currentTarget; $('export-modal').classList.add('show'); $('btn-close-modal').focus(); updatePreview(); };
+    function openExport(from) { opener = from; $('export-modal').classList.add('show'); $('export-modal').querySelector('.modal-content').scrollTop = 0; $('btn-close-modal').focus(); updatePreview(); }
+    $('btn-open-export').onclick = e => openExport(e.currentTarget);
     $('btn-close-modal').onclick = closeModal;
     $('export-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 
@@ -524,6 +589,21 @@
         $('btn-expand-sidebar').hidden = open;
         map.invalidateSize();
     }
+    function setTab(tab) {
+        document.body.dataset.tab = tab;
+        $('sheet-title').textContent = tab === 'style' ? 'Map style' : 'Localities';
+        document.querySelectorAll('#tabbar button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
+        document.querySelector('.sidebar-content').scrollTop = 0;
+        applyShift();
+    }
+    $('tabbar').addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (picking) stopPicking();
+        if (b.dataset.tab === 'export') { setTab('map'); openExport(b); } else setTab(document.body.dataset.tab === b.dataset.tab ? 'map' : b.dataset.tab);
+    });
+    $('btn-sheet-done').onclick = () => setTab('map');
+    small.addEventListener('change', () => { map.invalidateSize(); applyShift(); drawMarkers(); });
     $('btn-collapse-sidebar').onclick = () => setSidebar(false);
     $('btn-expand-sidebar').onclick = () => setSidebar(true);
     $('btn-fit-coasts').onclick = () => map.fitBounds(toLatLng(F.PENINSULA));
@@ -534,6 +614,7 @@
     load();
     showSettings();
     map.fitBounds(toLatLng(F.PENINSULA));
+    setTab('map');
     if (points().some(p => !map.getBounds().contains([p.lat, p.lon]))) fitPoints();
     refreshAll();
 })();

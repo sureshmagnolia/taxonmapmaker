@@ -30,6 +30,8 @@ For studies within the Indian subcontinent, maps **must strictly comply with off
   * **SVG** with editable text and lines (the relief is an embedded image)
   * **Figure caption** with species names in italics when pasted into Word
 
+* **Phones:** full-screen map with bottom tabs, point placing with a centre cross or your GPS position, and full-size exports.
+
 The desktop app also exports **PDF**.
 
 ---

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>TaxonMap Pro - Taxonomy Map Studio for Indian Biota</title>
     <meta name="description" content="Make publication-ready distribution maps of Indian plants and animals, with elevation relief and Survey of India boundaries.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%232e7d32'/><path d='M50 18 L60 42 L86 46 L66 65 L71 90 L50 77 L29 90 L34 65 L14 46 L40 42 Z' fill='%23ffffff'/></svg>">
@@ -23,7 +23,10 @@
             <button type="button" id="btn-collapse-sidebar" title="Hide panel" aria-label="Hide panel"><i class="fa-solid fa-chevron-left"></i></button>
         </div>
 
+        <div class="sheet-head"><span id="sheet-title">Localities</span><button type="button" class="btn btn-secondary" id="btn-sheet-done">Done</button></div>
+
         <div class="sidebar-content">
+            <div class="panel panel-data">
             <div class="section-title">
                 <span>Taxa and localities</span>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-add-plant"><i class="fa-solid fa-plus"></i> Add taxon</button>
@@ -40,6 +43,8 @@
                 <input type="file" id="file-input" accept=".csv,.tsv,.txt,.json" hidden>
             </div>
 
+            </div>
+            <div class="panel panel-style">
             <div class="section-title">Base map</div>
             <div class="card">
                 <div class="form-group">
@@ -136,6 +141,7 @@
                     <span class="switch"><input type="checkbox" data-setting="grid"><span class="slider"></span></span></label>
             </div>
 
+            </div>
             <button type="button" class="btn btn-primary btn-block" id="btn-open-export" style="padding: 12px; font-size: 0.9rem;"><i class="fa-solid fa-image"></i> Preview and export figure</button>
         </div>
     </div>
@@ -144,13 +150,19 @@
         <div id="map"></div>
         <div id="map-floating-toolbar">
             <button type="button" class="map-tool-btn" id="btn-expand-sidebar" hidden><i class="fa-solid fa-bars"></i> Show panel</button>
-            <button type="button" class="map-tool-btn" id="btn-fit-coasts"><i class="fa-solid fa-arrows-left-right"></i> Fit both coasts</button>
-            <button type="button" class="map-tool-btn" id="btn-fit-points"><i class="fa-solid fa-location-dot"></i> Fit localities</button>
+            <button type="button" class="map-tool-btn" id="btn-fit-coasts" aria-label="Fit both coasts"><i class="fa-solid fa-arrows-left-right"></i> <span>Fit both coasts</span></button>
+            <button type="button" class="map-tool-btn" id="btn-fit-points" aria-label="Fit localities"><i class="fa-solid fa-location-dot"></i> <span>Fit localities</span></button>
         </div>
         <div id="pick-banner" role="status">
-            <span>Tap the map to place the locality</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-pick">Cancel</button>
+            <span class="wide-only">Click the map to place the locality</span>
+            <span class="phone-only">Move the map until the cross is on the spot</span>
+            <div class="pick-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-pick"><span class="wide-only">Cancel</span><span class="phone-only">Type instead</span></button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-pick-gps"><i class="fa-solid fa-location-crosshairs"></i> My location</button>
+                <button type="button" class="btn btn-primary btn-sm phone-only" id="btn-pick-here">Place here</button>
+            </div>
         </div>
+        <svg id="pick-cross" viewBox="-30 -30 60 60" aria-hidden="true"><path d="M-28 0H-7M7 0H28M0 -28V-7M0 7V28" stroke="#fff" stroke-width="5"/><path d="M-28 0H-7M7 0H28M0 -28V-7M0 7V28" stroke="#111" stroke-width="2"/><circle r="2.5" fill="#dc2626" stroke="#fff"/></svg>
         <div id="inset-map-container" class="inset-top-right" hidden></div>
         <div id="map-corner">
             <div id="map-legend" hidden></div>
@@ -166,17 +178,24 @@
                 <button type="button" class="close-btn" id="btn-close-modal" aria-label="Close">&times;</button>
             </div>
             <div class="export-grid">
-                <div>
+                <div class="export-main">
+                    <div class="export-figure">
                     <div id="figure-preview"></div>
                     <p class="note" id="figure-note" role="status"></p>
                     <p class="note warn" id="export-border-note" hidden>This base map draws its own international borders, which may differ from the Survey of India's. Choose an elevation relief or outline style for publication.</p>
+                    </div>
+                    <div class="export-caption">
                     <div class="form-label">Figure caption</div>
                     <div class="caption-box" id="caption-preview"></div>
                     <button type="button" class="btn btn-secondary" id="btn-copy-caption"><i class="fa-regular fa-copy"></i> Copy caption</button>
+                    </div>
                 </div>
                 <div class="export-side">
+                    <div class="export-actions">
                     <button type="button" class="btn btn-primary btn-block" id="btn-download-png"><i class="fa-solid fa-download"></i> Download PNG</button>
-                    <button type="button" class="btn btn-secondary btn-block" id="btn-download-svg"><i class="fa-solid fa-vector-square"></i> Download SVG (editable)</button>
+                    <button type="button" class="btn btn-secondary btn-block" id="btn-download-svg"><i class="fa-solid fa-vector-square"></i> Download SVG<span class="wide-only"> (editable)</span></button>
+                    </div>
+                    <div class="export-options">
                     <div class="form-group">
                         <label class="form-label">Area shown
                         <select class="form-control" data-setting="framing">
@@ -229,10 +248,18 @@
                             </select></label>
                         </div>
                     </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <nav id="tabbar" aria-label="Sections">
+        <button type="button" data-tab="map" aria-current="true"><i class="fa-solid fa-map"></i>Map</button>
+        <button type="button" data-tab="data"><i class="fa-solid fa-location-dot"></i>Localities</button>
+        <button type="button" data-tab="style"><i class="fa-solid fa-palette"></i>Style</button>
+        <button type="button" data-tab="export"><i class="fa-solid fa-image"></i>Export</button>
+    </nav>
 
     <div id="toast" role="status" aria-live="polite"></div>
 
